@@ -90,16 +90,52 @@ class _HomeState extends State<Home> {
                   itemBuilder: (context, index) {
                     final tx = transactions[index];
                     return ListTile(
-                      title: Text(tx.title),
-                      subtitle: Text('${tx.category} • ${tx.date.toLocal()}'),
-                      trailing: Text(
-                        (tx.isIncome ? '+' : '-') + '₹${tx.amount.toStringAsFixed(2)}',
-                        style: TextStyle(
-                          color: tx.isIncome ? Colors.green : Colors.red,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    );
+  title: Text(tx.title),
+  subtitle: Text('${tx.category} • ${tx.date.toLocal()}'),
+  trailing: Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        (tx.isIncome ? '+' : '-') + '₹${tx.amount.toStringAsFixed(2)}',
+        style: TextStyle(
+          color: tx.isIncome ? Colors.green : Colors.red,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(width: 8),
+      IconButton(
+        icon: const Icon(Icons.edit, color: Colors.orange),
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => AddTransactionScreen(transaction: tx),
+            ),
+          );
+        },
+      ),
+      IconButton(
+        icon: const Icon(Icons.delete, color: Colors.red),
+        onPressed: () async {
+          final confirm = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Delete Transaction'),
+              content: const Text('Are you sure you want to delete this transaction?'),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+              ],
+            ),
+          );
+          if (confirm == true) {
+            await _firestoreService.deleteTransaction(tx.id);
+          }
+        },
+      ),
+    ],
+  ),
+);
                   },
                 ),
               ),

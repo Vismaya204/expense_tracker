@@ -5,7 +5,7 @@ class TransactionModel {
   final String category;
   final DateTime date;
   final bool isIncome;
-
+  final TransactionModel? transaction;
   TransactionModel({
     required this.id,
     required this.title,
@@ -13,6 +13,7 @@ class TransactionModel {
     required this.category,
     required this.date,
     required this.isIncome,
+    this.transaction
   });
 
   Map<String, dynamic> toMap() => {

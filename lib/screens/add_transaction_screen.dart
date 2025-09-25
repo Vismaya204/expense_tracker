@@ -1,21 +1,13 @@
-import 'package:expence_tracker/models/transaction_model.dart';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:expence_tracker/models/transaction_model.dart';
+import 'package:expence_tracker/services/firestore_service.dart';
 
-// Firestore Service
-class FirestoreService {
-  final CollectionReference _txRef = FirebaseFirestore.instance.collection(
-    'transactions',
-  );
-
-  Future<void> addTransaction(TransactionModel tx) async {
-    await _txRef.doc(tx.id).set(tx.toMap());
-  }
-}
-
-// Add Transaction Screen
 class AddTransactionScreen extends StatefulWidget {
+  final TransactionModel? transaction;
+
+  const AddTransactionScreen({Key? key, this.transaction}) : super(key: key);
+
   @override
   _AddTransactionScreenState createState() => _AddTransactionScreenState();
 }
@@ -40,6 +32,18 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     'Other',
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.transaction != null) {
+      titleController.text = widget.transaction!.title;
+      amountController.text = widget.transaction!.amount.toString();
+      selectedCategory = widget.transaction!.category;
+      selectedDate = widget.transaction!.date;
+      isIncome = widget.transaction!.isIncome;
+    }
+  }
+
   Future<void> _pickDate() async {
     final DateTime? picked = await showDatePicker(
       context: context,
@@ -56,96 +60,96 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   Future<void> _saveTransaction() async {
     final tx = TransactionModel(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: widget.transaction?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       title: titleController.text,
-      amount: double.parse(amountController.text),
+      amount: double.tryParse(amountController.text) ?? 0.0,
       category: selectedCategory,
       date: selectedDate,
       isIncome: isIncome,
     );
 
-    await FirestoreService().addTransaction(tx);
+    final service = FirestoreServices();
+    if (widget.transaction == null) {
+      await service.addTransaction(tx);
+    } else {
+      await service.updateTransaction(tx);
+    }
+
     Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(backgroundColor: Colors.lightGreen,
-      title: Text('Add Transaction',style: TextStyle(fontSize: 25,fontWeight: FontWeight.bold),)),
+      appBar: AppBar(
+        backgroundColor: Colors.lightGreen,
+        title: Text(
+          widget.transaction == null ? 'Add Transaction' : 'Edit Transaction',
+          style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
+        ),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: TextField(
-                controller: titleController,
-                decoration: InputDecoration(
-                  labelText: 'Title',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
+            TextField(
+              controller: titleController,
+              decoration: InputDecoration(
+                labelText: 'Title',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: TextField(
-                controller: amountController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: 'Amount',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: amountController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Amount',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             Row(
               children: [
-                Text('Type:'),
-                SizedBox(width: 10),
+                const Text('Type:'),
+                const SizedBox(width: 10),
                 ChoiceChip(
-                  label: Text('Income'),
+                  label: const Text('Income'),
                   selected: isIncome,
                   onSelected: (val) => setState(() => isIncome = true),
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 ChoiceChip(
-                  label: Text('Expense'),
+                  label: const Text('Expense'),
                   selected: !isIncome,
                   onSelected: (val) => setState(() => isIncome = false),
-                ),SizedBox(width: 10,),DropdownButton<String>(
-              value: selectedCategory,
-              onChanged: (val) => setState(() => selectedCategory = val!),
-              items: categories
-                  .map((cat) => DropdownMenuItem(value: cat, child: Text(cat)))
-                  .toList(),
-            ),
+                ),
+                const SizedBox(width: 10),
+                DropdownButton<String>(
+                  value: selectedCategory,
+                  onChanged: (val) => setState(() => selectedCategory = val!),
+                  items: categories
+                      .map((cat) => DropdownMenuItem(value: cat, child: Text(cat)))
+                      .toList(),
+                ),
               ],
             ),
-            
-           
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             Row(
               children: [
                 Text('Date: ${DateFormat.yMMMd().format(selectedDate)}'),
-                TextButton(onPressed: _pickDate, child: Text('Pick Date')),
+                TextButton(onPressed: _pickDate, child: const Text('Pick Date')),
               ],
             ),
-            Spacer(),
+            const SizedBox(height: 20),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadiusGeometry.circular(10),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               onPressed: _saveTransaction,
-              child: Text('Save Transaction'),
+              child: Text(widget.transaction == null ? 'Save Transaction' : 'Update Transaction'),
             ),
           ],
         ),
