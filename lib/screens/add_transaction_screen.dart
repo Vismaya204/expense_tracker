@@ -91,20 +91,20 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
-          children: [
+          children: [SizedBox(height: 40,),
             TextField(
               controller: titleController,
               decoration: InputDecoration(
-                labelText: 'Title',
+                hintText: 'Title',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 20),
             TextField(
               controller: amountController,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                labelText: 'Amount',
+                hintText: 'Amount',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
